@@ -66,3 +66,9 @@ rules:
       # from it. See check-consumer.yml in mikelward/codex-review for the
       # full reasoning.
       - codex-review-check.yml
+      # ci.yml: pull_request_target so a pull request cannot rewrite the
+      # jobs behind its own required `lanes` status. Every job that reads
+      # the pull request checks out its merge ref explicitly, and none that
+      # runs its code names a secret, holds a write token, or declares an
+      # environment -- see the comment at the top of ci.yml.
+      - ci.yml
