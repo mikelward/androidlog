@@ -6,9 +6,27 @@ name: ci
 # between a change and every consumer's next build: there is no release step
 # afterwards to catch anything. The `push` run below re-checks the commit the
 # merge produced.
+#
+# Trusted publishing, per mikelward/lanes's README ("Trusted publishing"), as
+# the apps do: the required `lanes` status is posted by the lanes App from the
+# `lanes` environment (restricted to main), not by this workflow's own check
+# run, so a pull request cannot forge it. pull_request_target loads the job
+# definitions from main, so a pull request editing this file cannot rewrite
+# them into a pass. Two rules keep that safe: every job that reads the pull
+# request checks out its merge ref explicitly, since the default here is
+# main's tip; and no job that runs the pull request's code names `secrets.*`,
+# holds a write token, or declares an environment.
+#
+# TEMPORARY: `pull_request` and the check-run `lanes` job stay for one more
+# step. A pull request's run comes from its own copy of this file under
+# `pull_request` and from main's under `pull_request_target`, so the pull
+# request adding pull_request_target is checked only by the old path. A
+# follow-up drops them once this is on main.
 on:
   push:
     branches: [main]
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
   pull_request:
     # No paths filter, deliberately: the ruleset requires the `lanes` check,
     # and a required check that never reports blocks the pull request forever
@@ -40,8 +58,10 @@ permissions:
 # twice, and the older run's `lanes` failed on the head moving. A push to
 # main, or a dispatch aimed at it, gets a group of its own keyed by commit, so
 # no main run is canceled or evicted from the one pending slot a group holds.
-# Keyed on the event, not the ref, so a move to `pull_request_target` can't
-# collapse every pull request into one group.
+# Keyed on the pull request, not the ref, so `pull_request_target` (whose ref
+# is main) can't collapse every pull request into one group; the event name is
+# in the PR arm so a pull request's two runs during the switch, one per
+# trigger, never cancel each other.
 #
 # An `edited` run never cancels: it carries the head as of the edit, and the
 # body edit lands just before its push, so GitHub starting it after the push's
@@ -49,10 +69,27 @@ permissions:
 # It queues behind the run in progress instead, and a later push's run
 # replaces it while it waits.
 concurrency:
-  group: ci-${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && format('main-{0}', github.sha) || github.event.pull_request.number || github.ref }}
+  group: ci-${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && format('main-{0}', github.sha) || format('{0}-{1}', github.event_name, github.event.pull_request.number || github.ref) }}
   cancel-in-progress: ${{ !(github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && github.event.action != 'edited' }}
 
 jobs:
+  # Posts a pending `lanes` status, as the lanes App, before anything else
+  # runs. No checkout: it reads nothing from the pull request. No
+  # `statuses: write`: the write goes out on the App's installation token.
+  init:
+    name: Initialize lanes status
+    if: github.event_name == 'push' || github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: lanes
+    permissions: {}
+    steps:
+      - uses: mikelward/lanes@main
+        with:
+          mode: init
+          app-id: ${{ secrets.LANES_APP_ID }}
+          app-private-key: ${{ secrets.LANES_APP_PRIVATE_KEY }}
+
   # Decides whether the check job may skip: true only when every changed file
   # in the pull request is housekeeping (markdown outside the module trees --
   # see .github/lanes.conf for the rules; the engine is mikelward/lanes).
@@ -67,6 +104,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          # The merge ref, not pull_request_target's default (main's tip):
+          # .github/lanes.conf is read from this checkout.
+          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || '' }}
+          # A fork's merge ref is refused under pull_request_target without
+          # this. Safe: no job that runs it holds a secret or a write token.
+          allow-unsafe-pr-checkout: true
           persist-credentials: false
       - uses: mikelward/lanes@main
         id: lane
@@ -87,6 +130,12 @@ jobs:
           # complete-checkout case from -- the default depth-1 checkout is
           # exactly the shallow clone it exists to catch.
           fetch-depth: 0
+          # The merge ref, explicitly: under pull_request_target the default
+          # is main's tip.
+          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || '' }}
+          # A fork's merge ref is refused under pull_request_target without
+          # this. Safe: no job that runs it holds a secret or a write token.
+          allow-unsafe-pr-checkout: true
           persist-credentials: false
 
       - uses: actions/setup-java@v5
@@ -95,6 +144,13 @@ jobs:
           java-version: '21'
 
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c  # v5.0.2
+        with:
+          # Read-only except on a push to main. Under pull_request_target this
+          # job runs the pull request's Gradle code with main's cache scope,
+          # and setup-gradle writes there whenever the ref is the default
+          # branch, so an entry it saved would be restored, and run, by main
+          # and the release.
+          cache-read-only: ${{ github.event_name != 'push' }}
 
       # `check`, not `test`: it also runs :logging-core:verifyNoAndroid, which
       # is what actually holds the JVM/Android seam. The tests would stay green
@@ -181,7 +237,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [classify, check]
-    if: always()
+    # The old check run, for `pull_request` only; under pull_request_target
+    # and on main, `finalize` publishes `lanes` instead.
+    if: always() && github.event_name == 'pull_request'
     steps:
       - uses: actions/checkout@v5
         with:
@@ -196,3 +254,36 @@ jobs:
           classify-result: ${{ needs.classify.result }}
           results: >-
             check=${{ needs.check.result }}
+
+  # Publishes the verdict as the App's `lanes` status: green only when the
+  # check job passed, or a docs-lane skip re-derived here as justified. The
+  # ruleset requires that status, never this job's own check run, which under
+  # pull_request_target reports on main.
+  # `!cancelled()`: a superseded run should not post a verdict.
+  finalize:
+    name: Publish the lanes status
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [init, classify, check]
+    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'pull_request_target') }}
+    environment: lanes
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # Same as `classify`: the merge ref, so this reads the
+          # .github/lanes.conf `classify` read, not main's.
+          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || '' }}
+          # A fork's merge ref is refused under pull_request_target without
+          # this. Safe: no job that runs it holds a secret or a write token.
+          allow-unsafe-pr-checkout: true
+          persist-credentials: false
+      - uses: mikelward/lanes@main
+        with:
+          mode: gate
+          pr: ${{ github.event.pull_request.number }}
+          base-sha: ${{ needs.classify.outputs.base_sha }}
+          classify-result: ${{ needs.classify.result }}
+          results: >-
+            check=${{ needs.check.result }}
+          app-id: ${{ secrets.LANES_APP_ID }}
+          app-private-key: ${{ secrets.LANES_APP_PRIVATE_KEY }}
