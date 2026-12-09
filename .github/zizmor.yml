@@ -21,6 +21,7 @@ rules:
         # The lane-classification engine ci.yml's classify and lanes jobs
         # invoke.
         "mikelward/lanes": ref-pin
+        "mikelward/runners/select": ref-pin
         "mikelward/codex-review": ref-pin
         # Same repository, but the key is matched whole against the `uses:`
         # value including the workflow path, so the reusable workflow the

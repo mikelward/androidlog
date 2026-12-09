@@ -93,6 +93,7 @@ jobs:
     outputs:
       docs_only: ${{ steps.lane.outputs.docs_only }}
       base_sha: ${{ steps.lane.outputs.base_sha }}
+      android_runner: ${{ steps.runner.outputs.android_runner }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -108,9 +109,14 @@ jobs:
         with:
           mode: classify
           pr: ${{ github.event.pull_request.number }}
+      - name: Select runner backend
+        id: runner
+        uses: mikelward/runners/select@main
+        with:
+          backend: ${{ vars.CI_RUNNER_BACKEND || 'github' }}
 
   check:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(needs.classify.outputs.android_runner) }}
     timeout-minutes: 20
     needs: classify
     if: needs.classify.outputs.docs_only != 'true'
