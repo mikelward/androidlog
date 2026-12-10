@@ -137,7 +137,7 @@ jobs:
       - name: Dump JVM crash logs
         if: failure()
         run: |
-          logs=$(find . /tmp -maxdepth 3 -name 'hs_err_pid*.log' 2>/dev/null || true)
+          logs=$(find . /tmp "${GRADLE_USER_HOME:-$HOME/.gradle}/daemon" -maxdepth 3 -name 'hs_err_pid*.log' 2>/dev/null || true)
           if [ -z "$logs" ]; then
             echo "No hs_err_pid*.log found."
           else
