@@ -221,6 +221,23 @@ jobs:
             echo "::error::verifyNoAndroid failed, but without naming the injected dependency."
             exit 1
           fi
+      - name: Dump JVM crash logs
+        if: failure()
+        run: |
+          logs=$(find . /tmp -maxdepth 3 -name 'hs_err_pid*.log' 2>/dev/null || true)
+          if [ -z "$logs" ]; then
+            echo "No hs_err_pid*.log found."
+          else
+            while IFS= read -r log; do
+              echo "::group::$log"
+              awk '/^---------------  P R O C E S S  ---------------/{stop=1} !stop && NR <= 150 {print}' "$log"
+              grep -A 15 -E "^Memory:|^vm_info:" "$log" || true
+              echo "::endgroup::"
+            done <<< "$logs"
+          fi
+          if [ "$(uname -s)" = "Linux" ]; then
+            sudo -n dmesg 2>/dev/null | grep -iE "out of memory|oom-kill" || echo "No out-of-memory kills."
+          fi
 
   # Publishes the verdict as the App's `lanes` status: green only when the
   # check job passed, or a docs-lane skip re-derived here as justified. The
