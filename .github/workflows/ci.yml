@@ -91,7 +91,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      docs_only: ${{ steps.lane.outputs.docs_only }}
+      # Coalesced main pushes may have evicted earlier code commits, so never skip
+      # build/release on push to main based on only the newest commit's diff.
+      docs_only: ${{ github.event_name != 'push' && steps.lane.outputs.docs_only == 'true' }}
       base_sha: ${{ steps.lane.outputs.base_sha }}
       android_runner: ${{ steps.runner.outputs.android_runner }}
     steps:
