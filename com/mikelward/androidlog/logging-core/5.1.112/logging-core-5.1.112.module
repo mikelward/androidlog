@@ -1,0 +1,102 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.mikelward.androidlog",
+    "module": "logging-core",
+    "version": "5.1.112",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.7.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.5.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "logging-core-5.1.112.jar",
+          "url": "logging-core-5.1.112.jar",
+          "size": 37354,
+          "sha512": "893b3bedd493e82b94a50b0edd7b867feb7d6334f7d55ede564b65139a46ad04299258b9ab3499689072e44656c61db2626b300ef3a76934993b1113a026bd48",
+          "sha256": "cc71fc67002d1b1083ab26c46f1911e3cfcab3790695409a2f6f7d09dce8676b",
+          "sha1": "95a9bb5332507a5c72675ad2ab9b17a6d0867d91",
+          "md5": "abb0f3e967f1df49c07c536ec70dd1c4"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.5.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "logging-core-5.1.112.jar",
+          "url": "logging-core-5.1.112.jar",
+          "size": 37354,
+          "sha512": "893b3bedd493e82b94a50b0edd7b867feb7d6334f7d55ede564b65139a46ad04299258b9ab3499689072e44656c61db2626b300ef3a76934993b1113a026bd48",
+          "sha256": "cc71fc67002d1b1083ab26c46f1911e3cfcab3790695409a2f6f7d09dce8676b",
+          "sha1": "95a9bb5332507a5c72675ad2ab9b17a6d0867d91",
+          "md5": "abb0f3e967f1df49c07c536ec70dd1c4"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "logging-core-5.1.112-sources.jar",
+          "url": "logging-core-5.1.112-sources.jar",
+          "size": 36710,
+          "sha512": "2ee31a9c5d6bdf61b54827037ec97f0d38e3cc681d16e18278b169fe4632b418a4c033ad0ecf67e1d418d3724083e142191984917a7607ec4a8b3f63309214e6",
+          "sha256": "162afb35c8b39abfe5f933806747ec75b66e65532c7896dcdb4ebf872a754046",
+          "sha1": "5a05c28b5ec879052d02e707d60b24805ff9ab87",
+          "md5": "67166bbaebf6830c2d1f26444a000aa4"
+        }
+      ]
+    }
+  ]
+}
