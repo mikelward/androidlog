@@ -7,7 +7,7 @@ name: gradle-update
 #
 # This repository needs the batch more than its consumers do, and for a
 # reason none of them has: a composite build cannot mix Android Gradle
-# plugin versions, so the moment a consumer's daily batch moves AGP and
+# plugin versions, so the moment a consumer's batch moves AGP and
 # this one does not, every app consuming `:logging-android` fails to
 # configure with `Using multiple versions of the Android Gradle plugin`.
 # Being the only repository in the fleet off the batch is what produced
@@ -18,7 +18,11 @@ name: gradle-update
 # bump PR, which is the drift those bumps reintroduce.
 on:
   schedule:
-    - cron: '17 6 * * *'   # daily, off the congested top of the hour
+    # Wednesdays and Saturdays at 01:07 UTC. Each repository has its own
+    # hour and minute, never the top of the hour, so the fleet's batches
+    # don't reach the package registries together: started in the same
+    # minute, they got Maven Central's rate limit (HTTP 429) on 2026-12-20.
+    - cron: '7 1 * * 3,6'
   workflow_dispatch:
 permissions: {}
 concurrency:
