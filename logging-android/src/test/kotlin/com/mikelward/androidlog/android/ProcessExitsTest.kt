@@ -35,7 +35,8 @@ class ProcessExitsTest {
         exits: (() -> List<ProcessExits.Exit>)?,
         includeDescription: Boolean = false,
         packageTimes: () -> ProcessExits.PackageTimes = { times },
-    ) = ProcessExits.record(log, includeDescription, exits, packageTimes = packageTimes)
+        exitsRecorded: Boolean = true,
+    ) = ProcessExits.record(log, includeDescription, exits, exitsRecorded = exitsRecorded, packageTimes = packageTimes)
 
     /** Lines about this, pinned ones only: the ring may evict the rest before a report. */
     private fun pinned(): List<String> =
@@ -370,6 +371,30 @@ class ProcessExitsTest {
         record(exits = null)
 
         assertTrue(pinned().toString(), pinned().single().endsWith("processExits unavailable reason=noActivityManager"))
+    }
+
+    @Test
+    fun `before Android 11 the package times are pinned, then a line saying exits aren't recorded`() {
+        var asked = false
+
+        record({ asked = true; emptyList() }, exitsRecorded = false)
+
+        assertFalse("Exits were queried on a version that keeps none", asked)
+        val lines = pinned()
+        assertEquals(lines.toString(), 2, lines.size)
+        assertTrue(lines[0], "ownPackage" in lines[0])
+        assertTrue(lines[1], lines[1].endsWith("processExits unavailable reason=notRecordedBeforeAndroid11"))
+    }
+
+    @Test
+    fun `before Android 11 the batch still fits the reserve for one exit`() {
+        record({ emptyList() }, exitsRecorded = false)
+
+        val kept = log.boundedSnapshot(
+            pinnedBudgetChars = ProcessExits.maxBatchChars(1, includeAnrStack = false),
+            recentBudgetChars = 0,
+        )
+        assertEquals(log.pinnedSnapshot(), kept)
     }
 
     @Test

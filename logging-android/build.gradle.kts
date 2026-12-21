@@ -18,10 +18,10 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        // The floor across the consumer fleet -- clothescast. Raising it
+        // The floor across the consumer fleet -- tellyport, for Android TVs on Android 9. Raising it
         // silently drops a consumer, so it is a migration note in that app
         // rather than a tidy-up here (AGENTS.md).
-        minSdk = 31
+        minSdk = 28
 
         // Merged into every consuming app's R8 configuration. See the file for
         // what it keeps and why; the short version is that this library renders

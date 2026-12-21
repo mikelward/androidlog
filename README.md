@@ -18,7 +18,7 @@ and nothing propagated it.
 | Module | What it is | What it holds |
 |---|---|---|
 | `:logging-core` | Plain Kotlin JVM. No Android, enforced by `verifyNoAndroid`. | The bounded buffer, the recording gate, the sink interface, the format-plus-arguments contract, the type rule that is the privacy floor, throwable rendering. |
-| `:logging-android` | Android library, `minSdk` 31, **no resources**. | The platform sinks: logcat, and the persisted file with its rotation and crash record; the bug-report transport (`DebugReport`) and screenshot capture (`ReportScreenshot`); and why the previous processes ended (`ProcessExits`), pinned at the top of the next run's log. |
+| `:logging-android` | Android library, `minSdk` 28, **no resources**. | The platform sinks: logcat, and the persisted file with its rotation and crash record; the bug-report transport (`DebugReport`) and screenshot capture (`ReportScreenshot`); and why the previous processes ended (`ProcessExits`), pinned at the top of the next run's log. |
 
 The share sheet and clipboard fallback are in `:logging-android` too, as
 `DebugReport`. They were once meant to be a third module — a chooser title names
@@ -46,6 +46,9 @@ built with `boundedSnapshot` keeps the whole batch when it reserves
 `ProcessExits.maxBatchChars()` for pinned lines. The batch is written least
 useful first (the package times, then the exits oldest first), so any limit
 short of that drops the newest exit last: it is the one that explains this start.
+Android keeps this record from Android 11; on Android 9 and 10 the package
+times are still logged, then one pinned line saying the exits aren't recorded
+on that version.
 
 Just before the newest ANR among them comes where its main thread was stuck,
 read from the trace the platform kept: the top 8 frames, then the first 6 below
