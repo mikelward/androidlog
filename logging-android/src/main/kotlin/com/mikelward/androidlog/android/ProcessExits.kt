@@ -1,9 +1,11 @@
 package com.mikelward.androidlog.android
 
 import android.app.ActivityManager
+import android.annotation.SuppressLint
 import android.app.ApplicationExitInfo
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import com.mikelward.androidlog.DebugLog
 import com.mikelward.androidlog.safe
 import java.io.IOException
@@ -136,6 +138,11 @@ object ProcessExits {
      *
      * [maxRecords] must be positive. The platform reads 0 as "every record",
      * which no [maxBatchChars] reserve can hold.
+     *
+     * Android keeps this record from Android 11 (API 30). Before that the
+     * package times are still logged, then one pinned line saying the exits
+     * aren't recorded on this version, so an older device's report doesn't read
+     * like one that was never wired up.
      */
     fun logRecent(
         context: Context,
@@ -151,16 +158,26 @@ object ProcessExits {
             includeDescription = includeDescription,
             includeAnrStack = includeAnrStack,
             appNamespace = appNamespaceOf(context),
+            exitsRecorded = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R,
             // pid 0 means any process of this package; asking by pid would miss
             // exactly the abrupt deaths this is for.
-            exits = activityManager?.let { manager ->
-                // Taken to the count as well as asked for it, so the batch can
-                // never outgrow the reserve [maxBatchChars] declares for it.
-                {
-                    manager.getHistoricalProcessExitReasons(context.packageName, 0, maxRecords)
-                        .take(maxRecords)
-                        .map(::toExit)
+            exits = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                activityManager?.let { manager ->
+                    // Taken to the count as well as asked for it, so the batch can
+                    // never outgrow the reserve [maxBatchChars] declares for it.
+                    {
+                        manager.getHistoricalProcessExitReasons(context.packageName, 0, maxRecords)
+                            .take(maxRecords)
+                            .map { info ->
+                                Exit(
+                                    info.reason, info.importance, info.status, info.timestamp, info.description,
+                                    trace = info::getTraceInputStream,
+                                )
+                            }
+                    }
                 }
+            } else {
+                null
             },
             packageTimes = {
                 val info = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -182,9 +199,6 @@ object ProcessExits {
 
     internal class PackageTimes(val lastUpdate: Long, val firstInstall: Long)
 
-    private fun toExit(info: ApplicationExitInfo) =
-        Exit(info.reason, info.importance, info.status, info.timestamp, info.description, trace = info::getTraceInputStream)
-
     /**
      * The part [logRecent] shares between the apps, reachable without a
      * `Context`: this module's tests run on a plain JVM (see [DebugReport]).
@@ -192,18 +206,29 @@ object ProcessExits {
      * there is no `ActivityManager` to ask. [includeAnrStack] asks for the
      * newest ANR's main-thread stack, [appNamespace] being where the app's own
      * classes live, when that can be told (see [mainThreadFrames]).
+     * [exitsRecorded] is false on a version of Android that keeps no exits.
      */
+    // REASON_ANR is a constant compiled into this class, and the exits it is compared against
+    // only ever come from Android 11 or later, where it means what it says.
+    @SuppressLint("InlinedApi")
     internal fun record(
         log: DebugLog,
         includeDescription: Boolean,
         exits: (() -> List<Exit>)?,
         includeAnrStack: Boolean = false,
         appNamespace: String? = null,
+        exitsRecorded: Boolean = true,
         packageTimes: () -> PackageTimes,
     ) {
         // Recording off means off: not even the queries, whose answers would
         // only be dropped. The queries are lambdas so this can decline them.
         if (!log.isRecording) return
+        if (!exitsRecorded) {
+            // The package times still tell an update from a fresh start; only the exits are missing.
+            logPackageTimes(log, packageTimes)
+            log.pinnedEvent("processExits unavailable reason=%s", safe("notRecordedBeforeAndroid11"))
+            return
+        }
         if (exits == null) {
             log.pinnedEvent("processExits unavailable reason=%s", safe("noActivityManager"))
             return
