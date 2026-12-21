@@ -134,6 +134,7 @@ jobs:
           name: maven-repository
           path: build/maven
           if-no-files-found: error
+          retention-days: 1
       - name: Dump JVM crash logs
         if: failure()
         run: |
