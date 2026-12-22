@@ -1,7 +1,7 @@
 ---
 trigger: always_on
 alwaysApply: true
-last_modified: 2026-12-18
+last_modified: 2026-12-22
 ---
 
 # androidlog
@@ -139,7 +139,7 @@ Shared by every mikelward repo and the user-level agent config; canonical in mik
 - **Throwables**. Never read a message into anything that leaves the device: platform
   exceptions quote their input.
 - **Report content**. App-specific summaries stay in the app.
-- **Toolchain**. `minSdk` 31, and AGP and Kotlin level with the apps: drifting drops or
+- **Toolchain**. `minSdk` 28, and AGP and Kotlin level with the apps: drifting drops or
   breaks a consumer.
 - **Versions**. Each PR states its release level. Purely additive is MINOR; a change
   needing no client edit and matching the intended design is PATCH; anything else,
