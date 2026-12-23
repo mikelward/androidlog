@@ -1,0 +1,110 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.mikelward.androidlog",
+    "module": "logging-android",
+    "version": "5.2.120",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.7.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "com.mikelward.androidlog",
+          "module": "logging-core",
+          "version": {
+            "requires": "5.2.120"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.5.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "logging-android-5.2.120.aar",
+          "url": "logging-android-5.2.120.aar",
+          "size": 85283,
+          "sha512": "93260fcdff8d781288c17b705bc4d34599063e8ede206bc0bc9a2463e4b5d538aa1a6ecd656c68c4a1ab659bf59329ba4ac9a186a4478d1969fac6d437d359e9",
+          "sha256": "4f19a94484af6bee6ae3a9d88cab4529adbb0a45065b9e645a720df0aef7496d",
+          "sha1": "fb3474dbb7502334d5d40289b097b34fad93be6e",
+          "md5": "84d3ec15a6b49ff789124b86adc822ab"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "com.mikelward.androidlog",
+          "module": "logging-core",
+          "version": {
+            "requires": "5.2.120"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.5.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "logging-android-5.2.120.aar",
+          "url": "logging-android-5.2.120.aar",
+          "size": 85283,
+          "sha512": "93260fcdff8d781288c17b705bc4d34599063e8ede206bc0bc9a2463e4b5d538aa1a6ecd656c68c4a1ab659bf59329ba4ac9a186a4478d1969fac6d437d359e9",
+          "sha256": "4f19a94484af6bee6ae3a9d88cab4529adbb0a45065b9e645a720df0aef7496d",
+          "sha1": "fb3474dbb7502334d5d40289b097b34fad93be6e",
+          "md5": "84d3ec15a6b49ff789124b86adc822ab"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "logging-android-5.2.120-sources.jar",
+          "url": "logging-android-5.2.120-sources.jar",
+          "size": 68900,
+          "sha512": "da16e711b9bee0e18e64eddaf27b8e8c2e7ca5383f6e0daea8d7b155e15406406c6a208ac793b981e2971abe00305e5cbc0f7de1a62854ea9d36f931a61018be",
+          "sha256": "58cf5b0dcb3a8560f3b547762cc510ffac200da6e6c527c2087ecad8d7385432",
+          "sha1": "0472b00b44bc304e8d135955c025d0d087cc7c9c",
+          "md5": "bf444d98b7cf2fa6362fe76a62160961"
+        }
+      ]
+    }
+  ]
+}
